@@ -1,0 +1,11 @@
+config/config.local.php
+.DS_Store
+vendor/
+composer.phar
+.phpunit.cache/
+.phpunit.result.cache
+
+# Cypress / Node
+node_modules/
+cypress/screenshots/
+cypress/videos/

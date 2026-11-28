@@ -1,0 +1,141 @@
+# Pipeline CI : à chaque envoi de code (push) ou demande de fusion (pull request),
+# GitHub exécute automatiquement tous nos tests. Si une étape échoue, la suite est annulée (fail fast).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:        # permet aussi un lancement manuel depuis l'onglet Actions
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Job 1 : tests PHP (syntaxe, tests unitaires, tests d'intégration avec PostgreSQL)
+  # ---------------------------------------------------------------------------
+  tests-php:
+    name: Tests PHP (PHPUnit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gestion_notes_test      # la base de test est créée automatiquement
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_NAME: gestion_notes_test
+      DB_USER: postgres
+      DB_PASS: postgres
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Installer PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, pgsql, mbstring
+          coverage: none
+          tools: composer
+
+      - name: Vérifier la syntaxe de tous les fichiers PHP
+        run: find . -name '*.php' -not -path './vendor/*' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Installer les dépendances (Composer)
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Créer les tables dans la base de test
+        run: |
+          command -v psql >/dev/null || sudo apt-get install -y postgresql-client
+          psql -h 127.0.0.1 -U postgres -d gestion_notes_test -f database/schema.sql
+        env:
+          PGPASSWORD: postgres
+
+      - name: Tests unitaires
+        run: vendor/bin/phpunit --testsuite unit
+
+      - name: Tests d'intégration
+        run: vendor/bin/phpunit --testsuite integration
+
+  # ---------------------------------------------------------------------------
+  # Job 2 : tests de bout en bout avec Cypress (lancé seulement si le job 1 a réussi)
+  # ---------------------------------------------------------------------------
+  e2e:
+    name: Tests E2E (Cypress)
+    needs: tests-php
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gestion_notes_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_NAME: gestion_notes_test
+      DB_USER: postgres
+      DB_PASS: postgres
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Installer PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, pgsql, mbstring
+          coverage: none
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Créer les tables dans la base de test
+        run: |
+          command -v psql >/dev/null || sudo apt-get install -y postgresql-client
+          psql -h 127.0.0.1 -U postgres -d gestion_notes_test -f database/schema.sql
+        env:
+          PGPASSWORD: postgres
+
+      - name: Lancer l'application et les scénarios Cypress
+        uses: cypress-io/github-action@v7
+        with:
+          start: php -S localhost:8000 -t public
+          wait-on: "http://localhost:8000"
+          wait-on-timeout: 60
+
+      - name: Conserver les captures d'écran en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cypress-captures
+          path: cypress/screenshots
+          if-no-files-found: ignore

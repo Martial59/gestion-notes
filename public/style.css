@@ -1,0 +1,22 @@
+:root { --bleu: #1d4ed8; --fond: #f3f4f6; --ok: #166534; --ko: #b91c1c; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--fond); color: #111827; }
+header { background: var(--bleu); color: #fff; padding: 1.2rem 1rem; text-align: center; }
+header h1 { margin: 0 0 .2rem; } header h1 a { color: #fff; text-decoration: none; }
+header p { margin: 0; opacity: .9; }
+main { max-width: 760px; margin: 1.5rem auto; padding: 0 1rem; display: grid; gap: 1rem; }
+.carte { background: #fff; border-radius: 10px; padding: 1rem 1.25rem; box-shadow: 0 1px 3px #0002; }
+h2 { margin-top: 0; }
+label { display: block; margin: .6rem 0 .2rem; font-weight: 600; }
+input[type=text] { width: 100%; padding: .5rem; border: 1px solid #9ca3af; border-radius: 6px; font-size: 1rem; }
+button { margin-top: .8rem; padding: .5rem 1rem; border: 0; border-radius: 6px;
+         background: var(--bleu); color: #fff; font-size: 1rem; cursor: pointer; }
+button.secondaire { margin: 0; background: #6b7280; padding: .3rem .7rem; font-size: .9rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; }
+.message { padding: .7rem 1rem; border-radius: 8px; font-weight: 600; margin: 0; }
+.message.succes { background: #dcfce7; color: var(--ok); }
+.message.erreur { background: #fee2e2; color: var(--ko); }
+.message.info { background: #fef9c3; color: #854d0e; }
+.resultat { background: #eff6ff; border-radius: 8px; padding: .3rem 1rem; }
+footer { text-align: center; color: #6b7280; padding: 1rem; }
