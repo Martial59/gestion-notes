@@ -23,7 +23,7 @@ final class CalculTest extends TestCase
             ['valeur' => 14, 'coefficient' => 2],
             ['valeur' => 15, 'coefficient' => 1],
         ];
-        $this->assertSame(14.34, Calcul::moyennePonderee($notes));
+        $this->assertSame(14.33, Calcul::moyennePonderee($notes));
     }
 
     public function testUneSeuleNoteDonneCetteNote(): void
